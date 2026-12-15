@@ -66,13 +66,13 @@ function DepartmentsCardView({ activePath = '/master-departments' }) {
   }, [])
 
   const filteredDepartments = useMemo(() => {
-    return departments.filter(({ id, name }) => {
+    return departments.filter(({ id, name, code }) => {
       if (!normalizedSearchQuery) {
         return true
       }
 
-      return [id, name].some((field) =>
-        field.toLowerCase().includes(normalizedSearchQuery),
+      return [id, name, code].some((field) =>
+        (field || '').toLowerCase().includes(normalizedSearchQuery),
       )
     })
   }, [departments, normalizedSearchQuery])
@@ -242,6 +242,9 @@ function DepartmentsCardView({ activePath = '/master-departments' }) {
               </div>
 
               <div className="master-project-card__badges">
+                <span className="master-project-card__code">
+                  {department.code ? department.code : 'No Code'}
+                </span>
                 <span className="master-project-card__code">ID {department.id}</span>
               </div>
             </div>
