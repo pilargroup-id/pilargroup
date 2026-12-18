@@ -17,13 +17,13 @@ export function validateCredentials({ username, password }) {
   const errors = {}
 
   if (!username) {
-    errors.username = 'Username wajib diisi.'
+    errors.username = 'Nama pengguna wajib diisi.'
   } else if (username.length > 255) {
-    errors.username = 'Username maksimal 255 karakter.'
+    errors.username = 'Nama pengguna maksimal 255 karakter.'
   }
 
   if (!password) {
-    errors.password = 'Password wajib diisi.'
+    errors.password = 'Kata sandi wajib diisi.'
   }
 
   return errors

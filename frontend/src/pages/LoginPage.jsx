@@ -1,12 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
-import {
-  ArrowCircleRight,
-  CircleCut,
-  Eye,
-  EyeOff,
-  LockKeyholeCircle,
-  UserCircle,
-} from '@untitledui/icons'
+import { Eye, EyeOff } from '@untitledui/icons'
+import { VisuallyHidden } from 'react-aria'
 
 import logoPiagam from '@/assets/image/logo-piagam2.png'
 import '@/assets/styles/login.css'
@@ -14,6 +8,10 @@ import { defaultNavigationPath } from '@/constants/navigation'
 import { submitLogin } from '@/services/loginService'
 
 const NO_FIELD_ERRORS = { username: '', password: '' }
+const IT_WHATSAPP_NUMBER = '085719374183'
+const IT_WHATSAPP_URL = IT_WHATSAPP_NUMBER
+  ? `https://wa.me/${IT_WHATSAPP_NUMBER}`
+  : 'https://www.whatsapp.com/'
 
 function resolveLoginError(error) {
   const apiErrors = error?.data?.errors
@@ -57,7 +55,7 @@ function LoginPage() {
 
   useEffect(() => {
     const previousTitle = document.title
-    document.title = 'Login | Pilargroup'
+    document.title = 'Masuk | Pilargroup'
     return () => { document.title = previousTitle }
   }, [])
 
@@ -194,133 +192,140 @@ const handleSubmit = async (event) => {
 }
 
   return (
-    <section className="login-page">
-      <div className="login-page__hero">
+    <main className="login-page">
+      <header className="login-page__hero">
         <div className="login-page__brand">
           <img
             className="login-page__brand-logo"
             src={logoPiagam}
-            alt="PT. Pilar Niaga Makmur"
+            alt=""
           />
-          <div className="login-page__brand-text">
+          <div>
             <p className="login-page__brand-name">PT. Pilar Niaga Makmur</p>
             <p className="login-page__brand-caption">Internal Project PT Pilar Niaga Makmur</p>
           </div>
         </div>
-
-        <p className="login-page__footer login-page__footer--desktop">
-          {/* <span className="login-page__footer-icon" aria-hidden="true">&copy;</span> */}
-          <span>Copyright 2026 PT. Pilar Niaga Makmur</span>
-        </p>
-      </div>
+      </header>
 
       <div className="login-page__panel">
-        <div className="login-page__panel-content">
-          <div className="login-page__card">
-            <div className="login-page__card-header">
-              <h2 className="login-page__card-title">Login</h2>
-              <p className="login-page__card-subtitle">
-                {ssoToken
-                  ? 'Login untuk melanjutkan ke aplikasi yang diminta.'
-                  : 'Welcome back! Please enter your details'}
-              </p>
+        <section className="login-page__content" aria-labelledby="login-title">
+          <h1 className="login-page__title" id="login-title">Masuk</h1>
+          <p className="login-page__description">
+            {ssoToken
+              ? 'Masuk dengan akun Pilargroup untuk melanjutkan ke aplikasi tujuan.'
+              : 'Gunakan akun Pilargroup untuk mengakses dasbor internal.'}
+          </p>
+
+          <form className="login-page__form" onSubmit={handleSubmit} aria-busy={isSubmitting} noValidate>
+            <div className="login-page__field">
+              <label className="login-page__label" htmlFor="login-username">Nama pengguna</label>
+              <span
+                className={`login-page__input-shell${fieldErrors.username ? ' login-page__input-shell--invalid' : ''}`}
+              >
+                <input
+                  id="login-username"
+                  name="username"
+                  ref={usernameRef}
+                  className="login-page__input"
+                  type="text"
+                  value={username}
+                  onChange={(event) => {
+                    setUsername(event.target.value)
+                    setFieldErrors((current) => ({ ...current, username: '' }))
+                    setFormError('')
+                  }}
+                  autoComplete="username"
+                  autoCapitalize="none"
+                  spellCheck={false}
+                  maxLength={255}
+                  required
+                  readOnly={isSubmitting}
+                  aria-invalid={Boolean(fieldErrors.username)}
+                  aria-describedby={fieldErrors.username ? 'login-username-error' : undefined}
+                />
+              </span>
+              {fieldErrors.username ? (
+                <p id="login-username-error" className="login-page__field-error" role="alert">
+                  {fieldErrors.username}
+                </p>
+              ) : null}
             </div>
 
-            <form className="login-page__form" onSubmit={handleSubmit} noValidate>
-              <div className="login-page__field">
-                <label className="login-page__label" htmlFor="login-username">Username *</label>
-                <span
-                  className={`login-page__input-shell${fieldErrors.username ? ' login-page__input-shell--invalid' : ''}`}
+            <div className="login-page__field">
+              <label className="login-page__label" htmlFor="login-password">Kata sandi</label>
+              <span
+                className={`login-page__input-shell${fieldErrors.password ? ' login-page__input-shell--invalid' : ''}`}
+              >
+                <input
+                  id="login-password"
+                  name="password"
+                  ref={passwordRef}
+                  className="login-page__input"
+                  type={showPassword ? 'text' : 'password'}
+                  value={password}
+                  onChange={(event) => {
+                    setPassword(event.target.value)
+                    setFieldErrors((current) => ({ ...current, password: '' }))
+                    setFormError('')
+                  }}
+                  autoComplete="current-password"
+                  required
+                  readOnly={isSubmitting}
+                  aria-invalid={Boolean(fieldErrors.password)}
+                  aria-describedby={fieldErrors.password ? 'login-password-error' : undefined}
+                />
+                <button
+                  type="button"
+                  className="login-page__password-toggle"
+                  aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                  onClick={() => setShowPassword((current) => !current)}
+                  disabled={isSubmitting}
                 >
-                  <UserCircle className="login-page__input-icon" size={20} />
-                  <input
-                    id="login-username"
-                    ref={usernameRef}
-                    className="login-page__input"
-                    type="text"
-                    value={username}
-                    onChange={(event) => {
-                      setUsername(event.target.value)
-                      setFieldErrors((current) => ({ ...current, username: '' }))
-                      setFormError('')
-                    }}
-                    placeholder="Enter your username"
-                    autoComplete="username"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    maxLength={255}
-                    readOnly={isSubmitting}
-                    aria-invalid={Boolean(fieldErrors.username)}
-                    aria-describedby={fieldErrors.username ? 'login-username-error' : undefined}
-                  />
-                </span>
-                {fieldErrors.username ? (
-                  <p id="login-username-error" className="login-page__field-error" role="alert">
-                    {fieldErrors.username}
-                  </p>
-                ) : null}
-              </div>
+                  {showPassword ? <EyeOff size={20} aria-hidden="true" /> : <Eye size={20} aria-hidden="true" />}
+                </button>
+              </span>
+              {fieldErrors.password ? (
+                <p id="login-password-error" className="login-page__field-error" role="alert">
+                  {fieldErrors.password}
+                </p>
+              ) : null}
+            </div>
 
-              <div className="login-page__field">
-                <label className="login-page__label" htmlFor="login-password">Password *</label>
-                <span
-                  className={`login-page__input-shell${fieldErrors.password ? ' login-page__input-shell--invalid' : ''}`}
-                >
-                  <LockKeyholeCircle className="login-page__input-icon" size={20} />
-                  <input
-                    id="login-password"
-                    ref={passwordRef}
-                    className="login-page__input"
-                    type={showPassword ? 'text' : 'password'}
-                    value={password}
-                    onChange={(event) => {
-                      setPassword(event.target.value)
-                      setFieldErrors((current) => ({ ...current, password: '' }))
-                      setFormError('')
-                    }}
-                    placeholder="Enter your password"
-                    autoComplete="current-password"
-                    readOnly={isSubmitting}
-                    aria-invalid={Boolean(fieldErrors.password)}
-                    aria-describedby={fieldErrors.password ? 'login-password-error' : undefined}
-                  />
-                  <button
-                    type="button"
-                    className="login-page__password-toggle"
-                    aria-label={showPassword ? 'Hide password' : 'Show password'}
-                    onClick={() => setShowPassword((current) => !current)}
-                    disabled={isSubmitting}
-                  >
-                    {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
-                  </button>
-                </span>
-                {fieldErrors.password ? (
-                  <p id="login-password-error" className="login-page__field-error" role="alert">
-                    {fieldErrors.password}
-                  </p>
-                ) : null}
-              </div>
+            {formError ? <p className="login-page__alert" role="alert">{formError}</p> : null}
 
-              {formError ? <p className="login-page__alert" role="alert">{formError}</p> : null}
+            <button className="login-page__submit" type="submit" disabled={isSubmitting}>
+              Masuk
+            </button>
+          </form>
+        </section>
 
-              <button className="login-page__submit" type="submit" disabled={isSubmitting}>
-                <span>{isSubmitting ? 'Memproses...' : 'Login'}</span>
-                {isSubmitting ? (
-                  <CircleCut className="login-page__submit-icon login-page__submit-icon--spinning" size={18} />
-                ) : (
-                  <ArrowCircleRight className="login-page__submit-icon" size={18} />
-                )}
-              </button>
-            </form>
-          </div>
-
-          <p className="login-page__footer login-page__footer--mobile">
-            <span className="login-page__footer-icon" aria-hidden="true">&copy;</span>
-            <span>2026 PT. Pilar Niaga Makmur</span>
+        <footer className="login-page__footer">
+          <p>
+            Butuh Bantuan?{' '}
+            <a
+              className="login-page__support-link"
+              href={IT_WHATSAPP_URL}
+              target="_blank"
+              rel="noopener noreferrer"
+              tabIndex={isSubmitting ? -1 : undefined}
+            >
+              Hubungi WhatsApp IT
+            </a>
           </p>
-        </div>
+          <p>&copy; 2026 PT Pilar Niaga Makmur</p>
+        </footer>
       </div>
-    </section>
+
+      <VisuallyHidden>
+        <span role="status">{isSubmitting ? 'Sedang masuk…' : ''}</span>
+      </VisuallyHidden>
+
+      {isSubmitting && (
+        <div className="dashboard-popup-overlay login-page__loading" aria-hidden="true">
+          <span className="login-page__spinner" />
+        </div>
+      )}
+    </main>
   )
 }
 
