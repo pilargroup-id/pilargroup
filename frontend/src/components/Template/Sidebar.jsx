@@ -1,5 +1,6 @@
-import { ChevronLeft, ChevronRight } from '@untitledui/icons'
+import { ChevronRight, User01, XClose } from '@untitledui/icons'
 import { useEffect, useState } from 'react'
+import { FocusScope } from 'react-aria'
 
 import {
   defaultNavigationPath,
@@ -8,15 +9,6 @@ import {
   secondaryNavigationItems,
 } from '@/constants/navigation'
 import { submitLogout } from '@/services/logoutService'
-
-function getInitials(name) {
-  return name
-    .split(' ')
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0]?.toUpperCase())
-    .join('')
-}
 
 function getItemKey(item) {
   return item.id ?? item.href ?? item.label
@@ -47,7 +39,7 @@ function getInitiallyExpandedGroups(items, currentPath) {
 function SidebarNavItem({
   item,
   selectedPath,
-  collapsed,
+  collapsed = false,
   onSelect,
   expandedGroups,
   onToggleGroup,
@@ -56,15 +48,14 @@ function SidebarNavItem({
   const Icon = item.icon
   const hasChildren = item.children?.length > 0
   const active = isItemActive(item, selectedPath)
-  const expanded = hasChildren ? expandedGroups[getGroupKey(item)] ?? false : false
+  const expanded = hasChildren && !collapsed ? expandedGroups[getGroupKey(item)] ?? false : false
   const isButton = hasChildren || !item.href
-  const submenuId = hasChildren ? `${getGroupKey(item)}-submenu` : undefined
+  const submenuId = hasChildren && !collapsed ? `${getGroupKey(item)}-submenu` : undefined
+  const collapsedLabelProps = collapsed ? { title: item.label, 'aria-label': item.label } : {}
   const className = [
     'nav-item',
     active ? 'active' : '',
-    hasChildren ? 'nav-item--accordion' : '',
     expanded ? 'nav-item--expanded' : '',
-    isButton ? 'nav-item--button' : '',
     depth > 0 ? 'nav-item--child' : '',
     item.variant === 'danger' ? 'logout-item' : '',
   ]
@@ -74,12 +65,14 @@ function SidebarNavItem({
   const content = (
     <>
       {Icon ? (
-        <Icon className="nav-icon" size={22} />
+        <Icon className="nav-icon" size={20} aria-hidden="true" />
       ) : (
         <span className="nav-item__bullet" aria-hidden="true" />
       )}
       <span className="nav-text">{item.label}</span>
-      {hasChildren ? <ChevronRight className="nav-item__chevron" size={18} /> : null}
+      {hasChildren ? (
+        <ChevronRight className="nav-item__chevron" size={16} aria-hidden="true" />
+      ) : null}
     </>
   )
 
@@ -104,7 +97,7 @@ function SidebarNavItem({
         <button
           type="button"
           className={className}
-          data-tooltip={collapsed ? item.label : undefined}
+          {...collapsedLabelProps}
           aria-controls={submenuId}
           aria-current={active && !hasChildren ? 'page' : undefined}
           aria-expanded={hasChildren ? expanded : undefined}
@@ -116,7 +109,7 @@ function SidebarNavItem({
         <a
           href={item.href}
           className={className}
-          data-tooltip={collapsed ? item.label : undefined}
+          {...collapsedLabelProps}
           aria-current={active ? 'page' : undefined}
           onClick={handleClick}
         >
@@ -125,11 +118,7 @@ function SidebarNavItem({
       )}
 
       {hasChildren && !collapsed ? (
-        <div
-          id={submenuId}
-          className={`nav-submenu${expanded ? ' expanded' : ''}`}
-          aria-hidden={!expanded}
-        >
+        <div id={submenuId} className="nav-submenu" hidden={!expanded}>
           {item.children.map((child) => (
             <SidebarNavItem
               key={getItemKey(child)}
@@ -149,22 +138,23 @@ function SidebarNavItem({
 }
 
 function Sidebar({
-  collapsed = false,
-  mobileOpen = false,
+  isOpen = false,
+  isMobile = false,
   activePath = '/dashboard',
   userName = 'Al fatih',
   userRole = 'Frontend Developer',
   primaryItems = primaryNavigationItems,
   secondaryItems = secondaryNavigationItems,
   onAction,
-  onToggleCollapse,
-  onCloseMobile,
+  onClose,
+  onOpen,
 }) {
   const [selectedPath, setSelectedPath] = useState(activePath)
   const [expandedGroups, setExpandedGroups] = useState(() =>
     getInitiallyExpandedGroups([...primaryItems, ...secondaryItems], activePath)
   )
-  const initials = getInitials(userName)
+  // Desktop: closing collapses the sidebar into an icon rail. Mobile: closing hides it.
+  const collapsed = !isOpen && !isMobile
 
   useEffect(() => {
     setSelectedPath(activePath)
@@ -185,8 +175,8 @@ function Sidebar({
 
   const handleSelect = async (item) => {
     if (item.href === '/logout') {
-      if (mobileOpen) {
-        onCloseMobile?.()
+      if (isMobile) {
+        onClose?.()
       }
 
       await submitLogout()
@@ -196,8 +186,8 @@ function Sidebar({
     if (item.action) {
       onAction?.(item.action, item)
 
-      if (mobileOpen) {
-        onCloseMobile?.()
+      if (isMobile) {
+        onClose?.()
       }
 
       return
@@ -218,8 +208,8 @@ function Sidebar({
       }
     }
 
-    if (mobileOpen) {
-      onCloseMobile?.()
+    if (isMobile) {
+      onClose?.()
     }
   }
 
@@ -231,7 +221,7 @@ function Sidebar({
         ...currentGroups,
         [groupKey]: true,
       }))
-      onToggleCollapse?.()
+      onOpen?.()
       return
     }
 
@@ -241,70 +231,72 @@ function Sidebar({
     }))
   }
 
-  const sidebarClassName = [
-    'sidebar',
-    collapsed ? 'collapsed' : '',
-    mobileOpen ? 'mobile-open' : '',
-  ]
-    .filter(Boolean)
-    .join(' ')
+  if (!isOpen && isMobile) {
+    return <aside id="sidebar" hidden />
+  }
 
   return (
-    <aside id="sidebar" className={sidebarClassName}>
-      <button
-        type="button"
-        className="sidebar-toggle"
-        aria-label="Toggle Sidebar"
-        onClick={onToggleCollapse}
-      >
-        {collapsed ? (
-          <ChevronRight className="toggle-icon" size={16} />
-        ) : (
-          <ChevronLeft className="toggle-icon" size={16} />
-        )}
-      </button>
-
-      <div className="sidebar-logo">
-        <div className="profile-content">
-          <div className="profile-avatar">
-            <span className="profile-avatar__badge">{initials}</span>
-            <div className="online-status" />
-          </div>
-
+    <aside
+      id="sidebar"
+      className={collapsed ? 'sidebar sidebar--collapsed' : 'sidebar'}
+      role={isMobile ? 'dialog' : undefined}
+      aria-label="Sidebar"
+      aria-modal={isMobile ? true : undefined}
+      onKeyDown={(event) => {
+        if (event.key === 'Escape' && !collapsed) {
+          event.stopPropagation()
+          onClose?.()
+        }
+      }}
+    >
+      <FocusScope autoFocus={isMobile} restoreFocus={isMobile} contain={isMobile}>
+        <div className="sidebar-profile">
+          <span
+            className="profile-avatar__badge"
+            title={collapsed ? userName : undefined}
+            aria-hidden="true"
+          >
+            <User01 size={20} aria-hidden="true" />
+          </span>
           <div className="profile-info">
-            <h3 className="profile-name">{userName}</h3>
+            <p className="profile-name">{userName}</p>
             <p className="profile-role">{userRole}</p>
           </div>
+          <button type="button" className="sidebar-close" aria-label="Close sidebar" onClick={onClose}>
+            <XClose size={20} aria-hidden="true" />
+          </button>
         </div>
-      </div>
 
-      <nav className="sidebar-nav" aria-label="Main navigation">
-        {primaryItems.map((item) => (
-          <SidebarNavItem
-            key={getItemKey(item)}
-            item={item}
-            selectedPath={selectedPath}
-            collapsed={collapsed}
-            onSelect={handleSelect}
-            expandedGroups={expandedGroups}
-            onToggleGroup={handleToggleGroup}
-          />
-        ))}
-      </nav>
+        <div className="sidebar-navigation">
+          <nav className="sidebar-nav" aria-label="Main navigation">
+            {primaryItems.map((item) => (
+              <SidebarNavItem
+                key={getItemKey(item)}
+                item={item}
+                selectedPath={selectedPath}
+                collapsed={collapsed}
+                onSelect={handleSelect}
+                expandedGroups={expandedGroups}
+                onToggleGroup={handleToggleGroup}
+              />
+            ))}
+          </nav>
 
-      <div className="sidebar-bottom">
-        {secondaryItems.map((item) => (
-          <SidebarNavItem
-            key={getItemKey(item)}
-            item={item}
-            selectedPath={selectedPath}
-            collapsed={collapsed}
-            onSelect={handleSelect}
-            expandedGroups={expandedGroups}
-            onToggleGroup={handleToggleGroup}
-          />
-        ))}
-      </div>
+          <div className="sidebar-bottom">
+            {secondaryItems.map((item) => (
+              <SidebarNavItem
+                key={getItemKey(item)}
+                item={item}
+                selectedPath={selectedPath}
+                collapsed={collapsed}
+                onSelect={handleSelect}
+                expandedGroups={expandedGroups}
+                onToggleGroup={handleToggleGroup}
+              />
+            ))}
+          </div>
+        </div>
+      </FocusScope>
     </aside>
   )
 }

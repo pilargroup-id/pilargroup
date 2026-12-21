@@ -108,16 +108,18 @@ function DashboardPage({ activePath = '/dashboard' }) {
         </div>
         <strong className="dashboard-card__value">{project.value}</strong>
         <p className="dashboard-card__detail">{project.detail}</p>
-        <button
-          type="button"
-          className={`dashboard-card__action${!project.isRunnable ? ' dashboard-card__action--disabled' : ''}`}
-          onClick={() => handleRunProject(project)}
-          disabled={!project.isRunnable}
-          title={project.isRunnable ? `Buka ${project.value}` : project.disabledReason}
-        >
-          <Browser size={16} />
-          <span>Visit</span>
-        </button>
+        <div className="dashboard-card__footer">
+          <button
+            type="button"
+            className={`dashboard-card__action${!project.isRunnable ? ' dashboard-card__action--disabled' : ''}`}
+            onClick={() => handleRunProject(project)}
+            disabled={!project.isRunnable}
+            title={project.isRunnable ? `Buka ${project.value}` : project.disabledReason}
+          >
+            <Browser size={15} />
+            <span>Visit</span>
+          </button>
+        </div>
       </article>
     ))
   }

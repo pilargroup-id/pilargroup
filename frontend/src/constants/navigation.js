@@ -1,6 +1,5 @@
 import {
   Award01,
-  BarChartSquare02,
   Briefcase01,
   Building01,
   Building06,
@@ -12,6 +11,8 @@ import {
   UserEdit,
   Users01,
 } from '@untitledui/icons'
+
+import DashboardSolid from '@/components/icons/DashboardSolid'
 
 export const defaultNavigationPath = '/dashboard'
 export const implementedNavigationPaths = [
@@ -28,7 +29,7 @@ export const primaryNavigationItems = [
   {
     label: 'Dashboard',
     href: '/dashboard',
-    icon: BarChartSquare02,
+    icon: DashboardSolid,
   },
   {
     label: 'Manage User',

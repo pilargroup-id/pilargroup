@@ -92,8 +92,7 @@ function AppLayout({
 }) {
   const isDesktop = useBreakpoint('lg')
   const [, setProfileVersion] = useState(0)
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false)
-  const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false)
+  const [isSidebarOpen, setIsSidebarOpen] = useState(false)
   const [isChangeProfileOpen, setIsChangeProfileOpen] = useState(false)
   const [launchingProjectName, setLaunchingProjectName] = useState('')
   const resolvedUser = normalizeUser({
@@ -109,12 +108,8 @@ function AppLayout({
   )
 
   useEffect(() => {
-    if (isDesktop) {
-      setIsMobileSidebarOpen(false)
-      return
-    }
-
-    setIsSidebarCollapsed(false)
+    // Sidebar starts closed (collapsed rail on desktop, hidden on mobile).
+    setIsSidebarOpen(false)
   }, [isDesktop])
 
   useEffect(() => {
@@ -123,11 +118,9 @@ function AppLayout({
     })
   }, [])
 
-  const sidebarCollapsed = isDesktop && isSidebarCollapsed
   const appShellClassName = [
     'dashboard-shell',
-    sidebarCollapsed ? 'dashboard-shell--sidebar-collapsed' : '',
-    isMobileSidebarOpen ? 'dashboard-shell--sidebar-open' : '',
+    isSidebarOpen ? 'dashboard-shell--sidebar-open' : '',
     className,
   ]
     .filter(Boolean)
@@ -139,19 +132,21 @@ function AppLayout({
     }
   }
 
+  const closeSidebar = () => setIsSidebarOpen(false)
+
   return (
     <div className={appShellClassName}>
       <Sidebar
-        collapsed={sidebarCollapsed}
-        mobileOpen={!isDesktop && isMobileSidebarOpen}
+        isOpen={isSidebarOpen}
+        isMobile={!isDesktop}
         activePath={activePath}
         userName={resolvedUser.name}
         userRole={resolvedUser.role}
         primaryItems={primaryNavigationItems}
         secondaryItems={secondaryNavigationItems}
         onAction={handleSidebarAction}
-        onToggleCollapse={() => setIsSidebarCollapsed((current) => !current)}
-        onCloseMobile={() => setIsMobileSidebarOpen(false)}
+        onClose={closeSidebar}
+        onOpen={() => setIsSidebarOpen(true)}
       />
 
       <div className="dashboard-stage">
@@ -160,8 +155,8 @@ function AppLayout({
           hideBreadcrumb={headerProps.hideBreadcrumb}
           directoryProps={{ currentLabel: activePageLabel }}
           searchProps={headerProps.searchProps}
-          showMenuButton={!isDesktop}
-          onMenuToggle={() => setIsMobileSidebarOpen(true)}
+          isSidebarOpen={isSidebarOpen}
+          onMenuToggle={() => setIsSidebarOpen((current) => !current)}
         />
 
         <MobileSearchBar searchProps={headerProps.searchProps} />
@@ -174,13 +169,9 @@ function AppLayout({
         </main>
       </div>
 
-      <button
-        type="button"
-        className={`sidebar-overlay${!isDesktop && isMobileSidebarOpen ? ' active' : ''}`}
-        aria-label="Close sidebar overlay"
-        tabIndex={!isDesktop && isMobileSidebarOpen ? 0 : -1}
-        onClick={() => setIsMobileSidebarOpen(false)}
-      />
+      {!isDesktop && isSidebarOpen ? (
+        <div className="sidebar-overlay" aria-hidden="true" onClick={closeSidebar} />
+      ) : null}
 
       {launchingProjectName ? (
         <div className="dashboard-popup-overlay dashboard-launch-overlay" role="presentation">

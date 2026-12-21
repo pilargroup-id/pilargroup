@@ -5,9 +5,9 @@ function Header({
   title = 'Pilargroup',
   directoryProps,
   hideBreadcrumb = false,
+  isSidebarOpen = false,
   onMenuToggle,
   searchProps,
-  showMenuButton = false,
 }) {
   const rootDirectoryLabel = directoryProps?.rootLabel ?? title
   const currentDirectoryLabel = directoryProps?.currentLabel
@@ -15,14 +15,16 @@ function Header({
   return (
     <header className="header-main">
       <div className="header-content">
-        {showMenuButton ? (
+        {onMenuToggle ? (
           <button
             type="button"
             className="header-menu-button"
-            aria-label="Open sidebar"
+            aria-label={isSidebarOpen ? 'Close sidebar' : 'Open sidebar'}
+            aria-controls="sidebar"
+            aria-expanded={isSidebarOpen}
             onClick={onMenuToggle}
           >
-            <Menu01 size={24} aria-hidden="true" />
+            <Menu01 size={22} aria-hidden="true" />
           </button>
         ) : null}
 
