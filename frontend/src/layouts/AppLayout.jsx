@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CircleCut } from '@untitledui/icons'
 
 import ChangeProfileMobile from '@/components/Template/ChangeProfileMobile'
@@ -12,6 +12,9 @@ import {
   getSecondaryNavigationItemsForUser,
 } from '@/services/accessControl'
 import { subscribeProjectLaunchScreen } from '@/services/projectLaunchOverlay'
+
+// Module-level flag: false until the first AppLayout mounts, reset on full page reload.
+let hasLayoutMounted = false
 
 const defaultUser = {
   name: 'Al fatih',
@@ -92,7 +95,10 @@ function AppLayout({
 }) {
   const isDesktop = useBreakpoint('lg')
   const [, setProfileVersion] = useState(0)
-  const [isSidebarOpen, setIsSidebarOpen] = useState(false)
+  // Closed only on the very first page load; later page changes (which remount
+  // AppLayout) start with the sidebar open on desktop.
+  const [isSidebarOpen, setIsSidebarOpen] = useState(() => hasLayoutMounted && isDesktop)
+  const previousIsDesktopRef = useRef(isDesktop)
   const [isChangeProfileOpen, setIsChangeProfileOpen] = useState(false)
   const [launchingProjectName, setLaunchingProjectName] = useState('')
   const resolvedUser = normalizeUser({
@@ -108,7 +114,16 @@ function AppLayout({
   )
 
   useEffect(() => {
-    // Sidebar starts closed (collapsed rail on desktop, hidden on mobile).
+    hasLayoutMounted = true
+  }, [])
+
+  useEffect(() => {
+    // Close the sidebar only when the viewport actually switches between desktop and mobile.
+    if (previousIsDesktopRef.current === isDesktop) {
+      return
+    }
+
+    previousIsDesktopRef.current = isDesktop
     setIsSidebarOpen(false)
   }, [isDesktop])
 
