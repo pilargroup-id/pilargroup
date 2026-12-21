@@ -13,9 +13,6 @@ import {
 } from '@/services/accessControl'
 import { subscribeProjectLaunchScreen } from '@/services/projectLaunchOverlay'
 
-// Module-level flag: false until the first AppLayout mounts, reset on full page reload.
-let hasLayoutMounted = false
-
 const defaultUser = {
   name: 'Al fatih',
   role: 'Frontend Developer',
@@ -95,9 +92,8 @@ function AppLayout({
 }) {
   const isDesktop = useBreakpoint('lg')
   const [, setProfileVersion] = useState(0)
-  // Closed only on the very first page load; later page changes (which remount
-  // AppLayout) start with the sidebar open on desktop.
-  const [isSidebarOpen, setIsSidebarOpen] = useState(() => hasLayoutMounted && isDesktop)
+  // Sidebar is open by default on desktop; on mobile it stays hidden until toggled.
+  const [isSidebarOpen, setIsSidebarOpen] = useState(() => isDesktop)
   const previousIsDesktopRef = useRef(isDesktop)
   const [isChangeProfileOpen, setIsChangeProfileOpen] = useState(false)
   const [launchingProjectName, setLaunchingProjectName] = useState('')
@@ -114,17 +110,13 @@ function AppLayout({
   )
 
   useEffect(() => {
-    hasLayoutMounted = true
-  }, [])
-
-  useEffect(() => {
-    // Close the sidebar only when the viewport actually switches between desktop and mobile.
+    // Reset the sidebar only when the viewport actually switches between desktop and mobile.
     if (previousIsDesktopRef.current === isDesktop) {
       return
     }
 
     previousIsDesktopRef.current = isDesktop
-    setIsSidebarOpen(false)
+    setIsSidebarOpen(isDesktop)
   }, [isDesktop])
 
   useEffect(() => {
