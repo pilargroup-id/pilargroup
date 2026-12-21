@@ -213,7 +213,7 @@ const handleSubmit = async (event) => {
           <p className="login-page__description">
             {ssoToken
               ? 'Masuk dengan akun Pilargroup untuk melanjutkan ke aplikasi tujuan.'
-              : 'Gunakan akun Pilargroup untuk mengakses dasbor internal.'}
+              : 'Gunakan akun Pilargroup untuk mengakses Dashboard internal.'}
           </p>
 
           <form className="login-page__form" onSubmit={handleSubmit} aria-busy={isSubmitting} noValidate>
