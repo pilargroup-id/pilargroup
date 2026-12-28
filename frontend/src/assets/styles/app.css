@@ -3172,6 +3172,52 @@
     grid-template-columns: 1fr;
   }
 
+  .dashboard-projects-layout .dashboard-main {
+    overflow-y: auto;
+  }
+
+  .dashboard-projects-layout .dashboard-main > div:last-child {
+    height: auto;
+  }
+
+  .dashboard-projects-layout .dashboard-overview--scroll {
+    flex: none;
+    grid-template-columns: minmax(0, 1fr);
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .dashboard-projects-layout .dashboard-content,
+  .master-projects-page {
+    overflow-wrap: anywhere;
+  }
+
+  .dashboard-projects-layout .dashboard-card__label {
+    min-width: 0;
+  }
+
+  .dashboard-projects-layout .dashboard-card__state {
+    flex-shrink: 0;
+  }
+
+  .dashboard-projects-layout .dashboard-card__detail {
+    display: block;
+    overflow: visible;
+  }
+
+  .master-projects-page,
+  .master-projects-page .dashboard-overview,
+  .master-projects-page .master-departments-panel,
+  .master-projects-page .master-departments-list,
+  .master-projects-page .master-project-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .master-projects-page .master-project-card__eyebrow--url {
+    word-break: normal;
+  }
+
   .users-table-card {
     padding: 20px;
   }
@@ -3259,6 +3305,44 @@
 
   .master-departments-card__action {
     width: 100%;
+  }
+
+  .master-projects-page .master-project-overview {
+    gap: 12px;
+  }
+
+  .master-projects-page .master-project-summary {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 12px;
+    min-height: 0;
+    padding: 12px 16px;
+  }
+
+  .master-projects-page .master-project-summary__icon,
+  .master-projects-page .dashboard-card__value {
+    margin: 0;
+  }
+
+  .master-projects-page .master-departments-panel,
+  .master-projects-page .master-project-card {
+    padding: 16px;
+  }
+
+  .master-projects-page .master-project-card__header {
+    align-items: stretch;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .master-projects-page .master-project-card__badges {
+    justify-content: flex-start;
+  }
+
+  .master-projects-page .master-departments-card__action {
+    flex: 1 1 auto;
+    width: auto;
   }
 
   .users-table__avatar {

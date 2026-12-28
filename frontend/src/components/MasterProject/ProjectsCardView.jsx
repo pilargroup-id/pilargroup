@@ -572,7 +572,7 @@ function ProjectsCardView({ activePath = '/master-project' }) {
         activePath,
       }}
     >
-      <section className="dashboard-content">
+      <section className="dashboard-content master-projects-page">
         <div className="dashboard-overview master-project-overview">
           {projectSummary.map((item) => {
             const Icon = item.icon
@@ -584,7 +584,6 @@ function ProjectsCardView({ activePath = '/master-project' }) {
                 </div>
                 <p className="dashboard-card__label">{item.label}</p>
                 <strong className="dashboard-card__value">{item.value}</strong>
-                <p className="dashboard-card__detail">{item.detail}</p>
               </article>
             )
           })}

@@ -126,7 +126,7 @@ function DashboardPage({ activePath = '/dashboard' }) {
 
   return (
     <AppLayout
-      className="users-page-layout"
+      className="users-page-layout dashboard-projects-layout"
       headerProps={{
         title: 'Pilargroup',
         subtitle: 'Manage your recruitment process',
