@@ -1,5 +1,6 @@
 /* Dialog form user (registrasi dan edit). Ukuran memperhitungkan --app-zoom (0.75) di index.css. */
-.user-form {
+/* Selector ganda supaya tidak tertimpa .dashboard-popup (480px) di app.css, yang dimuat belakangan. */
+.dashboard-popup.user-form {
   display: flex;
   flex-direction: column;
   width: min(100%, 1360px);
@@ -457,7 +458,7 @@ select.user-form__input {
 }
 
 @media (max-width: 640px) {
-  .user-form {
+  .dashboard-popup.user-form {
     max-height: calc(100vh / var(--app-zoom, 1) - 32px);
     max-height: calc(100dvh / var(--app-zoom, 1) - 32px);
   }
