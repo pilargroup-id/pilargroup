@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { XClose } from '@untitledui/icons'
+import { Eye, EyeOff, XClose } from '@untitledui/icons'
+import AppsAccessSection from '@/components/Users/AppsAccessSection'
+import MultiSelectField from '@/components/Users/MultiSelectField'
 import { getDepartments } from '@/services/master/getDepartements'
 import { getProjects } from '@/services/master/getProjects'
 import { getJobLevels } from '@/services/master/getJobLevels'
@@ -10,6 +12,7 @@ import {
   normalizeManagedUserApps,
   resolveManagedUserApps,
 } from '@/services/manageUsers'
+import '@/assets/styles/user-form.css'
 
 const initialFormState = {
   username: '',
@@ -51,14 +54,6 @@ function haveSameApps(currentApps, nextApps) {
   }
 
   return currentApps.every((app, index) => app === nextApps[index])
-}
-
-function haveSameStrings(currentValues, nextValues) {
-  if (currentValues.length !== nextValues.length) {
-    return false
-  }
-
-  return currentValues.every((value, index) => value === nextValues[index])
 }
 
 function getTextValue(value) {
@@ -151,19 +146,9 @@ function EditUserPopup({
   const [projects, setProjects] = useState([])
   const [jobLevels, setJobLevels] = useState([])
   const [companies, setCompanies] = useState([])
-  const [appsDropdownOpen, setAppsDropdownOpen] = useState(false)
-  const [companiesDropdownOpen, setCompaniesDropdownOpen] = useState(false)
-  const [departmentsDropdownOpen, setDepartmentsDropdownOpen] = useState(false)
-  const [classDropdownOpen, setClassDropdownOpen] = useState(false)
-  const [departmentsSearch, setDepartmentsSearch] = useState('')
-  const [classSearch, setClassSearch] = useState('')
   const [selectedGroups, setSelectedGroups] = useState([])
   const [showPassword, setShowPassword] = useState(false)
-  const [tabValue, setTabValue] = useState(0)
-  const appsListId = 'edit-user-popup-apps-list'
-  const companiesListId = 'edit-user-popup-companies-list'
-  const departmentsListId = 'edit-user-popup-departments-list'
-  const classListId = 'edit-user-popup-class-list'
+  const [isLoadingOptions, setIsLoadingOptions] = useState(true)
 
   const departmentGroups = useMemo(
     () =>
@@ -182,14 +167,6 @@ function EditUserPopup({
 
   const groupNames = useMemo(() => Object.keys(departmentGroups).sort(), [departmentGroups])
 
-  const filteredGroups = useMemo(
-    () =>
-      groupNames.filter((name) =>
-        name.toLowerCase().includes(departmentsSearch.toLowerCase()),
-      ),
-    [departmentsSearch, groupNames],
-  )
-
   const availableClasses = useMemo(
     () =>
       selectedGroups.reduce((acc, groupName) => {
@@ -202,15 +179,6 @@ function EditUserPopup({
     [departmentGroups, selectedGroups],
   )
 
-  const filteredClasses = useMemo(
-    () =>
-      availableClasses.filter((department) => {
-        const className = getDepartmentClassName(department)
-        return className.toLowerCase().includes(classSearch.toLowerCase())
-      }),
-    [availableClasses, classSearch],
-  )
-
   useEffect(() => {
     if (!user) {
       setFormValues(initialFormState)
@@ -219,25 +187,12 @@ function EditUserPopup({
       setCompanies([])
       setSelectedGroups([])
       setShowPassword(false)
-      setAppsDropdownOpen(false)
-      setCompaniesDropdownOpen(false)
-      setDepartmentsDropdownOpen(false)
-      setClassDropdownOpen(false)
-      setDepartmentsSearch('')
-      setClassSearch('')
-      setTabValue(0)
       return undefined
     }
 
     setFormValues(getEditFormState(user))
+    setSelectedGroups([])
     setShowPassword(false)
-    setAppsDropdownOpen(false)
-    setCompaniesDropdownOpen(false)
-    setDepartmentsDropdownOpen(false)
-    setClassDropdownOpen(false)
-    setDepartmentsSearch('')
-    setClassSearch('')
-    setTabValue(0)
   }, [user])
 
   useEffect(() => {
@@ -247,10 +202,6 @@ function EditUserPopup({
 
     const handleKeyDown = (event) => {
       if (event.key === 'Escape' && !isSubmitting) {
-        setCompaniesDropdownOpen(false)
-        setAppsDropdownOpen(false)
-        setDepartmentsDropdownOpen(false)
-        setClassDropdownOpen(false)
         onClose?.()
       }
     }
@@ -268,6 +219,7 @@ function EditUserPopup({
     }
 
     let isActive = true
+    setIsLoadingOptions(true)
 
     const fetchData = async () => {
       try {
@@ -305,6 +257,10 @@ function EditUserPopup({
         }
       } catch (error) {
         console.error('Failed to fetch user edit master data:', error)
+      } finally {
+        if (isActive) {
+          setIsLoadingOptions(false)
+        }
       }
     }
 
@@ -318,9 +274,11 @@ function EditUserPopup({
   useEffect(() => {
     const nextSelectedGroups = getSelectedGroupsFromDepartments(departments, formValues.department_ids)
 
-    setSelectedGroups((currentGroups) =>
-      haveSameStrings(currentGroups, nextSelectedGroups) ? currentGroups : nextSelectedGroups,
-    )
+    // Divisi yang baru dipilih tetap dipertahankan walau class-nya belum dipilih.
+    setSelectedGroups((currentGroups) => {
+      const missingGroups = nextSelectedGroups.filter((group) => !currentGroups.includes(group))
+      return missingGroups.length === 0 ? currentGroups : [...currentGroups, ...missingGroups]
+    })
   }, [departments, formValues.department_ids])
 
   if (!user) {
@@ -342,11 +300,9 @@ function EditUserPopup({
     }))
   }
 
-  const handleDepartmentsChange = (event) => {
-    const { value, checked } = event.target
-
+  const handleDepartmentsToggle = (value, isSelected) => {
     setFormValues((currentValues) => {
-      if (checked) {
+      if (!isSelected) {
         if (currentValues.department_ids.includes(value)) {
           return currentValues
         }
@@ -364,11 +320,9 @@ function EditUserPopup({
     })
   }
 
-  const handleCompaniesChange = (event) => {
-    const { value, checked } = event.target
-
+  const handleCompaniesToggle = (value, isSelected) => {
     setFormValues((currentValues) => {
-      if (checked) {
+      if (!isSelected) {
         if (currentValues.company_ids.includes(value)) {
           return currentValues
         }
@@ -426,20 +380,45 @@ function EditUserPopup({
     }))
   }
 
+  const rawDepartments = Array.isArray(rawUser.departments) ? rawUser.departments : []
+  const rawCompanies = Array.isArray(rawUser.companies) ? rawUser.companies : []
+  const emptyText = isLoadingOptions ? 'Memuat data...' : 'Tidak ada pilihan yang cocok'
+
+  const companyOptions = companies.map((company) => ({
+    value: String(company.id || company.code),
+    label: company.name,
+  }))
+  const selectedCompanies = formValues.company_ids.map((id) => ({
+    value: id,
+    label:
+      companyOptions.find((option) => option.value === id)?.label ??
+      rawCompanies.find((company) => String(company.id) === id)?.name ??
+      `Company ${id}`,
+  }))
+
+  const groupOptions = groupNames.map((name) => ({ value: name, label: name }))
+  const selectedGroupItems = selectedGroups.map((name) => ({ value: name, label: name }))
+
+  const classOptions = availableClasses.map((department) => ({
+    value: String(department.id),
+    label: getDepartmentClassName(department),
+    hint: selectedGroups.length > 1 ? getDepartmentGroupName(department) : undefined,
+  }))
+  const selectedClasses = formValues.department_ids.map((id) => ({
+    value: id,
+    label: getDepartmentClassName(
+      departments.find((department) => String(department.id) === id) ??
+        rawDepartments.find((department) => String(department.id) === id),
+    ),
+  }))
+
   const handleClose = () => {
     if (isSubmitting) {
       return
     }
 
-    setAppsDropdownOpen(false)
-    setCompaniesDropdownOpen(false)
-    setDepartmentsDropdownOpen(false)
-    setClassDropdownOpen(false)
-    setDepartmentsSearch('')
-    setClassSearch('')
     setSelectedGroups([])
     setShowPassword(false)
-    setTabValue(0)
     onClose?.()
   }
 
@@ -454,946 +433,212 @@ function EditUserPopup({
   }
 
   return createPortal(
-    <div className="dashboard-popup-overlay" role="presentation" onClick={handleClose}>
+    <div className="dashboard-popup-overlay" role="presentation">
       <div
-        className="dashboard-popup register-user-popup register-user-popup--users"
+        className="dashboard-popup user-form"
         role="dialog"
         aria-modal="true"
         aria-labelledby="edit-user-popup-title"
-        aria-describedby="edit-user-popup-description"
-        onClick={(event) => event.stopPropagation()}
       >
-        <div className="dashboard-popup__header">
-          <div>
-            <p className="dashboard-popup__eyebrow">User Management</p>
-            <h2 className="dashboard-popup__title" id="edit-user-popup-title">
-              Edit {displayName}
-            </h2>
-          </div>
-
+        <header className="user-form__header">
+          <h2 className="user-form__title" id="edit-user-popup-title">
+            Edit {displayName}
+          </h2>
           <button
             type="button"
-            className="dashboard-popup__close"
+            className="user-form__close"
             aria-label="Tutup popup edit user"
             onClick={handleClose}
             disabled={isSubmitting}
           >
-            <XClose size={18} />
+            <XClose size={22} />
           </button>
-        </div>
+        </header>
 
-        <form className="register-user-popup__form" onSubmit={handleSubmit}>
-          <div className="dashboard-popup__body">
-            <p className="dashboard-popup__text" id="edit-user-popup-description">
-              Perbarui data user yang dipilih. Password bisa dikosongkan jika tidak ingin diganti.
-            </p>
-
-            {errorMessage ? (
-              <div className="master-departments-feedback master-departments-feedback--error">
-                {errorMessage}
+        <form className="user-form__form" onSubmit={handleSubmit}>
+          <div className="user-form__body">
+            <section className="user-form__section" aria-labelledby="edit-user-account-title">
+              <h3 className="user-form__section-title" id="edit-user-account-title">
+                Akun
+              </h3>
+              <div className="user-form__grid">
+                <label className="user-form__field">
+                  <span className="user-form__label">Nama Lengkap</span>
+                  <input
+                    className="user-form__input"
+                    type="text"
+                    name="name"
+                    value={formValues.name}
+                    onChange={handleChange}
+                    autoComplete="off"
+                    required
+                  />
+                </label>
+                <label className="user-form__field">
+                  <span className="user-form__label">Username</span>
+                  <input
+                    className="user-form__input"
+                    type="text"
+                    name="username"
+                    value={formValues.username}
+                    onChange={handleChange}
+                    autoComplete="off"
+                    minLength={3}
+                    required
+                  />
+                </label>
+                <label className="user-form__field">
+                  <span className="user-form__label">Email</span>
+                  <input
+                    className="user-form__input"
+                    type="email"
+                    name="email"
+                    value={formValues.email}
+                    onChange={handleChange}
+                    placeholder="nama@perusahaan.com"
+                    autoComplete="off"
+                  />
+                </label>
+                <label className="user-form__field">
+                  <span className="user-form__label">Phone</span>
+                  <input
+                    className="user-form__input"
+                    type="tel"
+                    name="phone"
+                    value={formValues.phone}
+                    onChange={handleChange}
+                    placeholder="081234567890"
+                    autoComplete="off"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                  />
+                </label>
+                <div className="user-form__field">
+                  <label className="user-form__label" htmlFor="edit-user-password">
+                    Password baru
+                  </label>
+                  <div className="user-form__password">
+                    <input
+                      id="edit-user-password"
+                      className="user-form__input"
+                      type={showPassword ? 'text' : 'password'}
+                      name="password"
+                      value={formValues.password}
+                      onChange={handleChange}
+                      placeholder="Kosongkan jika tidak diubah"
+                      autoComplete="new-password"
+                      minLength={6}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((current) => !current)}
+                      aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
+                    >
+                      {showPassword ? <EyeOff size={20} /> : <Eye size={20} />}
+                    </button>
+                  </div>
+                </div>
+                <label className="user-form__field">
+                  <span className="user-form__label">Internal ID</span>
+                  <input
+                    className="user-form__input"
+                    type="number"
+                    name="internal_id"
+                    value={formValues.internal_id}
+                    onChange={handleChange}
+                  />
+                </label>
               </div>
+            </section>
+
+            <section className="user-form__section" aria-labelledby="edit-user-organization-title">
+              <h3 className="user-form__section-title" id="edit-user-organization-title">
+                Organisasi & Jabatan
+              </h3>
+              <div className="user-form__grid">
+                <div className="user-form__field--full">
+                  <MultiSelectField
+                    label="Company"
+                    options={companyOptions}
+                    selected={selectedCompanies}
+                    onToggle={handleCompaniesToggle}
+                    placeholder="Pilih company"
+                    emptyText={emptyText}
+                  />
+                </div>
+                <MultiSelectField
+                  label="Divisi"
+                  options={groupOptions}
+                  selected={selectedGroupItems}
+                  onToggle={handleGroupToggle}
+                  placeholder={
+                    formValues.company_ids.length === 0
+                      ? 'Pilih company terlebih dahulu'
+                      : 'Pilih divisi'
+                  }
+                  emptyText={emptyText}
+                  disabled={formValues.company_ids.length === 0}
+                />
+                <MultiSelectField
+                  label="Class"
+                  options={classOptions}
+                  selected={selectedClasses}
+                  onToggle={handleDepartmentsToggle}
+                  placeholder={
+                    selectedGroups.length === 0 ? 'Pilih divisi terlebih dahulu' : 'Pilih class'
+                  }
+                  emptyText={emptyText}
+                  disabled={selectedGroups.length === 0}
+                />
+                <label className="user-form__field">
+                  <span className="user-form__label">Job Position</span>
+                  <input
+                    className="user-form__input"
+                    type="text"
+                    name="job_position"
+                    value={formValues.job_position}
+                    onChange={handleChange}
+                    autoComplete="off"
+                  />
+                </label>
+                <label className="user-form__field">
+                  <span className="user-form__label">Job Level</span>
+                  <select
+                    className="user-form__input"
+                    name="job_level_id"
+                    value={formValues.job_level_id}
+                    onChange={handleChange}
+                  >
+                    <option value="">Pilih job level</option>
+                    {jobLevels.map((jobLevel) => (
+                      <option key={jobLevel.id} value={jobLevel.id}>
+                        {jobLevel.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            </section>
+
+            {showAppsAccess ? (
+              <AppsAccessSection
+                projects={visibleProjects}
+                selectedApps={formValues.apps}
+                onChange={handleAppsChange}
+                isLoading={isLoadingOptions}
+              />
             ) : null}
-
-            <div className="register-user-popup__layout" style={{ display: 'block' }}>
-              <div className="register-user-popup__main">
-                <div
-                  style={{
-                    borderBottom: '1px solid #e2e8f0',
-                    display: 'flex',
-                    marginBottom: '1.5rem',
-                  }}
-                >
-                  <button
-                    type="button"
-                    style={{
-                      padding: '12px 24px',
-                      border: 'none',
-                      background: 'none',
-                      borderBottom:
-                        tabValue === 0
-                          ? '2px solid var(--theme-blue-primary, #1f4e8c)'
-                          : '2px solid transparent',
-                      color: tabValue === 0 ? 'var(--theme-blue-primary, #1f4e8c)' : '#64748b',
-                      fontWeight: tabValue === 0 ? '600' : '500',
-                      cursor: 'pointer',
-                      fontSize: '14px',
-                      outline: 'none',
-                      transition: 'all 0.2s ease',
-                    }}
-                    onClick={() => setTabValue(0)}
-                  >
-                    Informasi Akun
-                  </button>
-                  <button
-                    type="button"
-                    style={{
-                      padding: '12px 24px',
-                      border: 'none',
-                      background: 'none',
-                      borderBottom:
-                        tabValue === 1
-                          ? '2px solid var(--theme-blue-primary, #1f4e8c)'
-                          : '2px solid transparent',
-                      color: tabValue === 1 ? 'var(--theme-blue-primary, #1f4e8c)' : '#64748b',
-                      fontWeight: tabValue === 1 ? '600' : '500',
-                      cursor: 'pointer',
-                      fontSize: '14px',
-                      outline: 'none',
-                      transition: 'all 0.2s ease',
-                    }}
-                    onClick={() => setTabValue(1)}
-                  >
-                    Organisasi & Jabatan
-                  </button>
-                </div>
-
-                <div
-                  style={{
-                    display: 'block',
-                    paddingBottom:
-                      departmentsDropdownOpen || classDropdownOpen || companiesDropdownOpen
-                        ? '220px'
-                        : '0px',
-                    transition: 'padding-bottom 0.2s ease',
-                  }}
-                >
-                  <div hidden={tabValue !== 0}>
-                    <div
-                      className="register-user-popup__grid"
-                      style={{ gridTemplateColumns: '1fr 1fr', gap: '1.5rem', alignItems: 'start' }}
-                    >
-                      <label className="register-user-popup__field">
-                        <span className="register-user-popup__label">Username</span>
-                        <input
-                          className="register-user-popup__input"
-                          type="text"
-                          name="username"
-                          value={formValues.username}
-                          onChange={handleChange}
-                          placeholder="Masukkan username"
-                          autoComplete="username"
-                          minLength={3}
-                          required
-                        />
-                      </label>
-
-                      <label className="register-user-popup__field">
-                        <span className="register-user-popup__label">Password</span>
-                        <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                          <input
-                            className="register-user-popup__input"
-                            type={showPassword ? 'text' : 'password'}
-                            name="password"
-                            value={formValues.password}
-                            onChange={handleChange}
-                            placeholder="Kosongkan jika tidak diubah"
-                            autoComplete="new-password"
-                            minLength={6}
-                            style={{ width: '100%', paddingRight: '40px' }}
-                          />
-                          <button
-                            type="button"
-                            onClick={() => setShowPassword((current) => !current)}
-                            style={{
-                              position: 'absolute',
-                              right: '12px',
-                              background: 'none',
-                              border: 'none',
-                              cursor: 'pointer',
-                              display: 'flex',
-                              alignItems: 'center',
-                              justifyContent: 'center',
-                              padding: 0,
-                              color: '#64748b',
-                            }}
-                            aria-label={showPassword ? 'Sembunyikan password' : 'Tampilkan password'}
-                          >
-                            {showPassword ? (
-                              <svg
-                                width="20"
-                                height="20"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              >
-                                <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
-                                <line x1="1" y1="1" x2="23" y2="23"></line>
-                              </svg>
-                            ) : (
-                              <svg
-                                width="20"
-                                height="20"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              >
-                                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                                <circle cx="12" cy="12" r="3"></circle>
-                              </svg>
-                            )}
-                          </button>
-                        </div>
-                      </label>
-
-                      <label className="register-user-popup__field">
-                        <span className="register-user-popup__label">Nama Lengkap</span>
-                        <input
-                          className="register-user-popup__input"
-                          type="text"
-                          name="name"
-                          value={formValues.name}
-                          onChange={handleChange}
-                          placeholder="Masukkan nama user"
-                          autoComplete="name"
-                          required
-                        />
-                      </label>
-
-                      <label className="register-user-popup__field">
-                        <span className="register-user-popup__label">Email</span>
-                        <input
-                          className="register-user-popup__input"
-                          type="email"
-                          name="email"
-                          value={formValues.email}
-                          onChange={handleChange}
-                          placeholder="nama@perusahaan.com"
-                          autoComplete="email"
-                        />
-                      </label>
-
-                      <label className="register-user-popup__field">
-                        <span className="register-user-popup__label">Phone</span>
-                        <input
-                          className="register-user-popup__input"
-                          type="tel"
-                          name="phone"
-                          value={formValues.phone}
-                          onChange={handleChange}
-                          placeholder="081234567890"
-                          autoComplete="tel"
-                          inputMode="numeric"
-                          pattern="[0-9]*"
-                        />
-                      </label>
-
-                      <label className="register-user-popup__field">
-                        <span className="register-user-popup__label">Internal ID</span>
-                        <input
-                          className="register-user-popup__input"
-                          type="number"
-                          name="internal_id"
-                          value={formValues.internal_id}
-                          onChange={handleChange}
-                          placeholder="Masukkan ID internal user"
-                        />
-                      </label>
-                    </div>
-                  </div>
-
-                  <div hidden={tabValue !== 1}>
-                    <div
-                      className="register-user-popup__grid"
-                      style={{ gridTemplateColumns: '1fr 1fr', gap: '1.5rem', alignItems: 'start' }}
-                    >
-                      <div className="register-user-popup__field" aria-labelledby={companiesListId}>
-                        <span className="register-user-popup__label" id={companiesListId}>
-                          Company
-                        </span>
-
-                        <div style={{ position: 'relative' }}>
-                          <button
-                            type="button"
-                            className="register-user-popup__input"
-                            onClick={() => setCompaniesDropdownOpen((current) => !current)}
-                            aria-expanded={companiesDropdownOpen}
-                            aria-controls="edit-user-popup-companies-options"
-                            style={{
-                              display: 'flex',
-                              justifyContent: 'space-between',
-                              alignItems: 'center',
-                              width: '100%',
-                              textAlign: 'left',
-                              cursor: 'pointer',
-                              backgroundColor: 'var(--bg-primary, #ffffff)',
-                            }}
-                          >
-                            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                              {formValues.company_ids.length === 0
-                                ? 'Pilih Company'
-                                : `${formValues.company_ids.length} Company dipilih`}
-                            </span>
-                            <svg
-                              className={`register-user-popup__dropdown-icon ${companiesDropdownOpen ? 'open' : ''}`}
-                              width="16"
-                              height="16"
-                              viewBox="0 0 16 16"
-                              fill="none"
-                              style={{ flexShrink: 0, marginLeft: '8px', color: '#64748b' }}
-                            >
-                              <path
-                                d="M4 6L8 10L12 6"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              />
-                            </svg>
-                          </button>
-
-                          {companiesDropdownOpen && (
-                            <div
-                              className="register-user-popup__apps-list"
-                              id="edit-user-popup-companies-options"
-                              style={{
-                                position: 'absolute',
-                                top: '100%',
-                                left: 0,
-                                right: 0,
-                                zIndex: 50,
-                                marginTop: '4px',
-                                background: 'var(--bg-primary, #ffffff)',
-                                border: '1px solid var(--border-primary, #e2e8f0)',
-                                borderRadius: '8px',
-                                maxHeight: '200px',
-                                overflowY: 'auto',
-                                boxShadow:
-                                  '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                padding: '4px',
-                              }}
-                            >
-                              {companies.length === 0 ? (
-                                <div className="register-user-popup__no-options" style={{ padding: '8px 12px' }}>
-                                  Tidak ada company tersedia
-                                </div>
-                              ) : (
-                                companies.map((company) => {
-                                  const companyId = String(company.id || company.code)
-                                  const isSelected = formValues.company_ids.includes(companyId)
-
-                                  return (
-                                    <div
-                                      key={companyId}
-                                      onClick={() =>
-                                        handleCompaniesChange({
-                                          target: { value: companyId, checked: !isSelected },
-                                        })
-                                      }
-                                      style={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        justifyContent: 'space-between',
-                                        width: '100%',
-                                        margin: 0,
-                                        padding: '8px 12px',
-                                        boxSizing: 'border-box',
-                                        cursor: 'pointer',
-                                        backgroundColor: isSelected ? '#f8fafc' : 'transparent',
-                                        borderBottom: '1px solid #f1f5f9',
-                                      }}
-                                    >
-                                      <span
-                                        style={{
-                                          fontSize: '14px',
-                                          color: isSelected ? '#0f172a' : '#334155',
-                                          fontWeight: isSelected ? '500' : '400',
-                                        }}
-                                      >
-                                        {company.name}
-                                      </span>
-                                      {isSelected && (
-                                        <svg
-                                          width="16"
-                                          height="16"
-                                          viewBox="0 0 16 16"
-                                          fill="none"
-                                          style={{ flexShrink: 0, color: '#10b981' }}
-                                        >
-                                          <path
-                                            d="M13.3334 4L6.00008 11.3333L2.66675 8"
-                                            stroke="currentColor"
-                                            strokeWidth="2"
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                          />
-                                        </svg>
-                                      )}
-                                    </div>
-                                  )
-                                })
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="register-user-popup__field" aria-labelledby={departmentsListId}>
-                        <span className="register-user-popup__label" id={departmentsListId}>
-                          Divisi
-                        </span>
-
-                        <div style={{ position: 'relative' }}>
-                          <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                            <input
-                              type="text"
-                              className="register-user-popup__input"
-                              placeholder={
-                                formValues.company_ids.length === 0
-                                  ? 'Pilih company terlebih dahulu'
-                                  : selectedGroups.length === 0
-                                    ? 'Cari divisi...'
-                                    : `${selectedGroups.length} Divisi dipilih`
-                              }
-                              value={departmentsSearch}
-                              onChange={(event) => {
-                                setDepartmentsSearch(event.target.value)
-                                if (!departmentsDropdownOpen) setDepartmentsDropdownOpen(true)
-                              }}
-                              onFocus={() => {
-                                if (formValues.company_ids.length > 0) setDepartmentsDropdownOpen(true)
-                              }}
-                              disabled={formValues.company_ids.length === 0}
-                              aria-expanded={departmentsDropdownOpen}
-                              aria-controls="edit-user-popup-departments-options"
-                              style={{
-                                width: '100%',
-                                paddingRight: '32px',
-                                backgroundColor:
-                                  formValues.company_ids.length === 0
-                                    ? '#f1f5f9'
-                                    : 'var(--bg-primary, #ffffff)',
-                                cursor:
-                                  formValues.company_ids.length === 0 ? 'not-allowed' : 'text',
-                              }}
-                            />
-                            <svg
-                              className={`register-user-popup__dropdown-icon ${departmentsDropdownOpen ? 'open' : ''}`}
-                              width="16"
-                              height="16"
-                              viewBox="0 0 16 16"
-                              fill="none"
-                              onClick={() => {
-                                if (formValues.company_ids.length > 0) {
-                                  setDepartmentsDropdownOpen((current) => !current)
-                                }
-                              }}
-                              style={{
-                                position: 'absolute',
-                                right: '12px',
-                                color: '#64748b',
-                                cursor: formValues.company_ids.length > 0 ? 'pointer' : 'not-allowed',
-                                zIndex: 1,
-                              }}
-                            >
-                              <path
-                                d="M4 6L8 10L12 6"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              />
-                            </svg>
-                          </div>
-
-                          {departmentsDropdownOpen && formValues.company_ids.length > 0 && (
-                            <div
-                              className="register-user-popup__apps-list"
-                              id="edit-user-popup-departments-options"
-                              style={{
-                                position: 'absolute',
-                                top: '100%',
-                                left: 0,
-                                minWidth: '100%',
-                                zIndex: 60,
-                                marginTop: '4px',
-                                background: 'var(--bg-primary, #ffffff)',
-                                border: '1px solid var(--border-primary, #e2e8f0)',
-                                borderRadius: '8px',
-                                maxHeight: '250px',
-                                overflowY: 'hidden',
-                                boxShadow:
-                                  '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                padding: '4px',
-                              }}
-                            >
-                              {filteredGroups.length === 0 ? (
-                                <div className="register-user-popup__no-options" style={{ padding: '8px 12px' }}>
-                                  Divisi tidak ditemukan
-                                </div>
-                              ) : (
-                                <div style={{ overflowY: 'auto', flex: 1, paddingRight: '4px' }}>
-                                  {filteredGroups.map((groupName) => {
-                                    const isSelected = selectedGroups.includes(groupName)
-
-                                    return (
-                                      <div
-                                        key={groupName}
-                                        onClick={() => handleGroupToggle(groupName, isSelected)}
-                                        style={{
-                                          display: 'flex',
-                                          alignItems: 'center',
-                                          justifyContent: 'space-between',
-                                          width: '100%',
-                                          margin: 0,
-                                          padding: '8px 12px',
-                                          boxSizing: 'border-box',
-                                          cursor: 'pointer',
-                                          backgroundColor: isSelected ? '#f8fafc' : 'transparent',
-                                          borderBottom: '1px solid #f1f5f9',
-                                        }}
-                                      >
-                                        <span
-                                          style={{
-                                            fontSize: '14px',
-                                            color: isSelected ? '#0f172a' : '#334155',
-                                            fontWeight: isSelected ? '500' : '400',
-                                            whiteSpace: 'normal',
-                                            wordBreak: 'break-word',
-                                            lineHeight: '1.4',
-                                            paddingRight: '8px',
-                                          }}
-                                        >
-                                          {groupName}
-                                        </span>
-                                        {isSelected && (
-                                          <svg
-                                            width="16"
-                                            height="16"
-                                            viewBox="0 0 16 16"
-                                            fill="none"
-                                            style={{ flexShrink: 0, color: '#10b981' }}
-                                          >
-                                            <path
-                                              d="M13.3334 4L6.00008 11.3333L2.66675 8"
-                                              stroke="currentColor"
-                                              strokeWidth="2"
-                                              strokeLinecap="round"
-                                              strokeLinejoin="round"
-                                            />
-                                          </svg>
-                                        )}
-                                      </div>
-                                    )
-                                  })}
-                                </div>
-                              )}
-                            </div>
-                          )}
-                        </div>
-
-                        {selectedGroups.length > 0 && (
-                          <div style={{ display: 'flex', flexWrap: 'wrap', marginTop: '8px' }}>
-                            {selectedGroups.map((groupName) => (
-                              <span
-                                key={groupName}
-                                style={{
-                                  display: 'inline-flex',
-                                  alignItems: 'center',
-                                  background: '#f1f5f9',
-                                  border: '1px solid #e2e8f0',
-                                  borderRadius: '4px',
-                                  padding: '2px 8px',
-                                  fontSize: '12px',
-                                  color: '#334155',
-                                  marginRight: '6px',
-                                  marginBottom: '6px',
-                                }}
-                              >
-                                {groupName}
-                                <button
-                                  type="button"
-                                  onClick={(event) => {
-                                    event.stopPropagation()
-                                    handleGroupToggle(groupName, true)
-                                  }}
-                                  style={{
-                                    background: 'none',
-                                    border: 'none',
-                                    cursor: 'pointer',
-                                    marginLeft: '4px',
-                                    padding: 0,
-                                    color: '#64748b',
-                                    display: 'flex',
-                                    alignItems: 'center',
-                                  }}
-                                >
-                                  <svg
-                                    width="12"
-                                    height="12"
-                                    viewBox="0 0 24 24"
-                                    fill="none"
-                                    stroke="currentColor"
-                                    strokeWidth="2"
-                                    strokeLinecap="round"
-                                    strokeLinejoin="round"
-                                  >
-                                    <line x1="18" y1="6" x2="6" y2="18"></line>
-                                    <line x1="6" y1="6" x2="18" y2="18"></line>
-                                  </svg>
-                                </button>
-                              </span>
-                            ))}
-                          </div>
-                        )}
-                      </div>
-
-                      <div className="register-user-popup__field" aria-labelledby={classListId}>
-                        <span className="register-user-popup__label" id={classListId}>
-                          Class
-                        </span>
-
-                        <div style={{ position: 'relative' }}>
-                          <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                            <input
-                              type="text"
-                              className="register-user-popup__input"
-                              placeholder={
-                                selectedGroups.length === 0
-                                  ? 'Pilih divisi terlebih dahulu'
-                                  : formValues.department_ids.length === 0
-                                    ? 'Cari class...'
-                                    : `${formValues.department_ids.length} Class dipilih`
-                              }
-                              value={classSearch}
-                              onChange={(event) => {
-                                setClassSearch(event.target.value)
-                                if (!classDropdownOpen) setClassDropdownOpen(true)
-                              }}
-                              onFocus={() => {
-                                if (selectedGroups.length > 0) setClassDropdownOpen(true)
-                              }}
-                              disabled={selectedGroups.length === 0}
-                              aria-expanded={classDropdownOpen}
-                              aria-controls="edit-user-popup-class-options"
-                              style={{
-                                width: '100%',
-                                paddingRight: '32px',
-                                backgroundColor:
-                                  selectedGroups.length === 0 ? '#f1f5f9' : 'var(--bg-primary, #ffffff)',
-                                cursor: selectedGroups.length === 0 ? 'not-allowed' : 'text',
-                              }}
-                            />
-                            <svg
-                              className={`register-user-popup__dropdown-icon ${classDropdownOpen ? 'open' : ''}`}
-                              width="16"
-                              height="16"
-                              viewBox="0 0 16 16"
-                              fill="none"
-                              onClick={() => {
-                                if (selectedGroups.length > 0) setClassDropdownOpen((current) => !current)
-                              }}
-                              style={{
-                                position: 'absolute',
-                                right: '12px',
-                                color: '#64748b',
-                                cursor: selectedGroups.length > 0 ? 'pointer' : 'not-allowed',
-                                zIndex: 1,
-                              }}
-                            >
-                              <path
-                                d="M4 6L8 10L12 6"
-                                stroke="currentColor"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                              />
-                            </svg>
-                          </div>
-
-                          {classDropdownOpen && selectedGroups.length > 0 && (
-                            <div
-                              className="register-user-popup__apps-list"
-                              id="edit-user-popup-class-options"
-                              style={{
-                                position: 'absolute',
-                                top: '100%',
-                                left: 0,
-                                minWidth: '100%',
-                                zIndex: 60,
-                                marginTop: '4px',
-                                background: 'var(--bg-primary, #ffffff)',
-                                border: '1px solid var(--border-primary, #e2e8f0)',
-                                borderRadius: '8px',
-                                maxHeight: '250px',
-                                overflowY: 'hidden',
-                                boxShadow:
-                                  '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
-                                display: 'flex',
-                                flexDirection: 'column',
-                                padding: '4px',
-                              }}
-                            >
-                              {filteredClasses.length === 0 ? (
-                                <div className="register-user-popup__no-options" style={{ padding: '8px 12px' }}>
-                                  Class tidak ditemukan
-                                </div>
-                              ) : (
-                                <div style={{ overflowY: 'auto', flex: 1, paddingRight: '4px' }}>
-                                  {filteredClasses.map((department) => {
-                                    const departmentId = String(department.id)
-                                    const isSelected = formValues.department_ids.includes(departmentId)
-                                    const classNameDisplay = getDepartmentClassName(department)
-
-                                    return (
-                                      <div
-                                        key={departmentId}
-                                        onClick={() =>
-                                          handleDepartmentsChange({
-                                            target: { value: departmentId, checked: !isSelected },
-                                          })
-                                        }
-                                        style={{
-                                          display: 'flex',
-                                          alignItems: 'center',
-                                          justifyContent: 'space-between',
-                                          width: '100%',
-                                          margin: 0,
-                                          padding: '8px 12px',
-                                          boxSizing: 'border-box',
-                                          cursor: 'pointer',
-                                          backgroundColor: isSelected ? '#f8fafc' : 'transparent',
-                                          borderBottom: '1px solid #f1f5f9',
-                                        }}
-                                      >
-                                        <span
-                                          style={{
-                                            fontSize: '14px',
-                                            color: isSelected ? '#0f172a' : '#334155',
-                                            fontWeight: isSelected ? '500' : '400',
-                                            whiteSpace: 'normal',
-                                            wordBreak: 'break-word',
-                                            lineHeight: '1.4',
-                                            paddingRight: '8px',
-                                          }}
-                                        >
-                                          {classNameDisplay}
-                                        </span>
-                                        {isSelected && (
-                                          <svg
-                                            width="16"
-                                            height="16"
-                                            viewBox="0 0 16 16"
-                                            fill="none"
-                                            style={{ flexShrink: 0, color: '#10b981' }}
-                                          >
-                                            <path
-                                              d="M13.3334 4L6.00008 11.3333L2.66675 8"
-                                              stroke="currentColor"
-                                              strokeWidth="2"
-                                              strokeLinecap="round"
-                                              strokeLinejoin="round"
-                                            />
-                                          </svg>
-                                        )}
-                                      </div>
-                                    )
-                                  })}
-                                </div>
-                              )}
-                            </div>
-                          )}
-                        </div>
-
-                        {formValues.department_ids.length > 0 && (
-                          <div style={{ display: 'flex', flexWrap: 'wrap', marginTop: '8px' }}>
-                            {formValues.department_ids.map((id) => {
-                              const department = departments.find((item) => String(item.id) === String(id))
-                              const classNameDisplay = getDepartmentClassName(department)
-
-                              return (
-                                <span
-                                  key={id}
-                                  style={{
-                                    display: 'inline-flex',
-                                    alignItems: 'center',
-                                    background: '#f1f5f9',
-                                    border: '1px solid #e2e8f0',
-                                    borderRadius: '4px',
-                                    padding: '2px 8px',
-                                    fontSize: '12px',
-                                    color: '#334155',
-                                    marginRight: '6px',
-                                    marginBottom: '6px',
-                                  }}
-                                >
-                                  {classNameDisplay}
-                                  <button
-                                    type="button"
-                                    onClick={(event) => {
-                                      event.stopPropagation()
-                                      handleDepartmentsChange({
-                                        target: { value: id, checked: false },
-                                      })
-                                    }}
-                                    style={{
-                                      background: 'none',
-                                      border: 'none',
-                                      cursor: 'pointer',
-                                      marginLeft: '4px',
-                                      padding: 0,
-                                      color: '#64748b',
-                                      display: 'flex',
-                                      alignItems: 'center',
-                                    }}
-                                  >
-                                    <svg
-                                      width="12"
-                                      height="12"
-                                      viewBox="0 0 24 24"
-                                      fill="none"
-                                      stroke="currentColor"
-                                      strokeWidth="2"
-                                      strokeLinecap="round"
-                                      strokeLinejoin="round"
-                                    >
-                                      <line x1="18" y1="6" x2="6" y2="18"></line>
-                                      <line x1="6" y1="6" x2="18" y2="18"></line>
-                                    </svg>
-                                  </button>
-                                </span>
-                              )
-                            })}
-                          </div>
-                        )}
-                      </div>
-
-                      <label className="register-user-popup__field">
-                        <span className="register-user-popup__label">Job Position</span>
-                        <input
-                          className="register-user-popup__input"
-                          type="text"
-                          name="job_position"
-                          value={formValues.job_position}
-                          onChange={handleChange}
-                          placeholder="Masukkan jabatan"
-                          autoComplete="organization-title"
-                        />
-                      </label>
-
-                      <label className="register-user-popup__field">
-                        <span className="register-user-popup__label">Job Level</span>
-                        <select
-                          className="register-user-popup__select"
-                          name="job_level_id"
-                          value={formValues.job_level_id}
-                          onChange={handleChange}
-                        >
-                          <option value="">Pilih Job Level</option>
-                          {jobLevels.map((jl) => (
-                            <option key={jl.id} value={jl.id}>
-                              {jl.name}
-                            </option>
-                          ))}
-                        </select>
-                      </label>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {showAppsAccess ? (
-                <section className="register-user-popup__section" aria-labelledby={appsListId} style={{ marginTop: '2rem', width: '100%' }}>
-                  <div className="register-user-popup__section-header" style={{ marginBottom: '1rem' }}>
-                    <span
-                      className="register-user-popup__label"
-                      id={appsListId}
-                      style={{ fontSize: '14px', fontWeight: '600', color: '#334155' }}
-                    >
-                      Apps{' '}
-                      <span style={{ fontWeight: 'normal', color: '#64748b' }}>
-                        ({formValues.apps.length === 0 ? 'Belum ada apps dipilih' : `${formValues.apps.length} dipilih`})
-                      </span>
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    className="register-user-popup__dropdown-button"
-                    onClick={() => setAppsDropdownOpen((current) => !current)}
-                    aria-expanded={appsDropdownOpen}
-                    aria-controls="edit-user-popup-apps-options"
-                  >
-                    <span>
-                      {formValues.apps.length === 0
-                        ? 'Pilih Apps'
-                        : `${formValues.apps.length} App${formValues.apps.length > 1 ? 's' : ''} dipilih`}
-                    </span>
-                    <svg
-                      className={`register-user-popup__dropdown-icon ${appsDropdownOpen ? 'open' : ''}`}
-                      width="16"
-                      height="16"
-                      viewBox="0 0 16 16"
-                      fill="none"
-                    >
-                      <path
-                        d="M4 6L8 10L12 6"
-                        stroke="currentColor"
-                        strokeWidth="2"
-                        strokeLinecap="round"
-                        strokeLinejoin="round"
-                      />
-                    </svg>
-                  </button>
-
-                  <p className="register-user-popup__selection-summary">
-                    {formValues.apps.length === 0
-                      ? 'Belum ada apps dipilih.'
-                      : `${formValues.apps.length} App${formValues.apps.length > 1 ? 's' : ''} dipilih.`}
-                  </p>
-
-                  {appsDropdownOpen ? (
-                    <div className="register-user-popup__apps-list" id="edit-user-popup-apps-options">
-                      {visibleProjects.length === 0 ? (
-                        <div className="register-user-popup__no-options">Tidak ada apps tersedia</div>
-                      ) : (
-                        visibleProjects.map((project) => {
-                          const isSelected = formValues.apps.includes(project.slug)
-
-                          return (
-                            <label
-                              key={project.projectId}
-                              className={`register-user-popup__apps-item ${isSelected ? 'is-selected' : ''}`}
-                            >
-                              <input
-                                type="checkbox"
-                                className="register-user-popup__apps-checkbox"
-                                name="apps"
-                                value={project.slug}
-                                checked={isSelected}
-                                onChange={handleAppsChange}
-                              />
-                              <span className="register-user-popup__apps-copy">
-                                <span>{project.name}</span>
-                                <small>
-                                  {project.slug}
-                                  {!project.isActive ? ' - inactive' : ''}
-                                </small>
-                              </span>
-                            </label>
-                          )
-                        })
-                      )}
-                    </div>
-                  ) : null}
-                </section>
-              ) : null}
-            </div>
           </div>
 
-          <div className="dashboard-popup__actions">
+          <footer className="user-form__footer">
+            {errorMessage ? (
+              <p className="user-form__error" role="alert">
+                {errorMessage}
+              </p>
+            ) : null}
             <button
               type="button"
-              className="dashboard-popup__button dashboard-popup__button--secondary"
+              className="user-form__button"
               onClick={handleClose}
               disabled={isSubmitting}
             >
@@ -1401,12 +646,12 @@ function EditUserPopup({
             </button>
             <button
               type="submit"
-              className="dashboard-popup__button dashboard-popup__button--primary"
+              className="user-form__button user-form__button--primary"
               disabled={isSubmitting}
             >
               {isSubmitting ? 'Menyimpan...' : 'Simpan Perubahan'}
             </button>
-          </div>
+          </footer>
         </form>
       </div>
     </div>,

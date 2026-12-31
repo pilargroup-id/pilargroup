@@ -36,7 +36,7 @@ function DeleteUserPopup({ user, isSubmitting, errorMessage, onClose, onConfirm 
   }
 
   return createPortal(
-    <div className="dashboard-popup-overlay" role="presentation" onClick={handleClose}>
+    <div className="dashboard-popup-overlay" role="presentation">
       <div
         className="dashboard-popup master-departments-delete-popup"
         role="dialog"

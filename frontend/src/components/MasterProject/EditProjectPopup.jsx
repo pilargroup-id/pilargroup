@@ -61,7 +61,7 @@ function EditProjectPopup({ project, isSubmitting, errorMessage, onClose, onSubm
   }
 
   return createPortal(
-    <div className="dashboard-popup-overlay" role="presentation" onClick={handleClose}>
+    <div className="dashboard-popup-overlay" role="presentation">
       <div
         className="dashboard-popup register-user-popup"
         role="dialog"

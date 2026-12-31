@@ -108,6 +108,7 @@ export function normalizeDepartment(rawDepartment = {}) {
       'Untitled Department',
     ),
     code: normalizeText(rawDepartment.code, ''),
+    departmentClass: normalizeText(rawDepartment.class, ''),
     companyName: normalizeText(rawDepartment.company_name, '-'),
     companyId: normalizeText(rawDepartment.company_id, ''),
     updatedAt: formatTimestamp(rawDepartment.updated_at ?? rawDepartment.updatedAt),

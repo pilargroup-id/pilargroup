@@ -9,6 +9,7 @@ import {
   UploadCloud02,
 } from '@untitledui/icons'
 import ChangeStatusPopup from './ChangeStatusPopup'
+import FilterSelect from './FilterSelect'
 
 const ROWS_PER_PAGE_OPTIONS = [25, 100, 250]
 const DEFAULT_USERS_PER_PAGE = ROWS_PER_PAGE_OPTIONS[0]
@@ -561,22 +562,14 @@ function TableUser({
     }
   }
 
-  const renderFilterSelect = (filterKey, label, options) => (
-    <label className="users-table-filter__field">
-      <span className="users-table-filter__label">{label}</span>
-      <select
-        className="users-table-filter__select"
-        value={filters[filterKey]}
-        onChange={(event) => handleFilterChange(filterKey, event.target.value)}
-      >
-        <option value="">All {label}</option>
-        {options.map((option) => (
-          <option key={option} value={option}>
-            {option}
-          </option>
-        ))}
-      </select>
-    </label>
+  const renderFilterSelect = (filterKey, label, options, searchable = false) => (
+    <FilterSelect
+      label={label}
+      options={options}
+      value={filters[filterKey]}
+      onChange={(value) => handleFilterChange(filterKey, value)}
+      searchable={searchable}
+    />
   )
 
   return (
@@ -584,14 +577,14 @@ function TableUser({
       <div className="users-table-filter" aria-label="User table filters">
         <div className="users-table-filter__grid">
           {renderFilterSelect('company', 'Company', filterOptions.company)}
-          {renderFilterSelect('department', 'Departments', filterOptions.department)}
-          {renderFilterSelect('departmentClass', 'Class', filterOptions.departmentClass)}
+          {renderFilterSelect('department', 'Departments', filterOptions.department, true)}
+          {renderFilterSelect('departmentClass', 'Class', filterOptions.departmentClass, true)}
           {renderFilterSelect('employmentType', 'Employment Type', filterOptions.employmentType)}
-          {renderFilterSelect('apps', 'Apps', filterOptions.apps)}
+          {renderFilterSelect('apps', 'Apps', filterOptions.apps, true)}
           {renderFilterSelect('status', 'Status', filterOptions.status)}
         </div>
 
-        <div className="users-table-filter__actions" style={{ display: 'flex', gap: '0.5rem', marginTop: '1rem' }}>
+        <div className="users-table-filter__actions" style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem', marginTop: '1rem' }}>
           <button
             type="button"
             className="users-table-filter__clear"

@@ -108,7 +108,6 @@ function CreateProjectPopup({
     <div
       className="dashboard-popup-overlay"
       role="presentation"
-      onClick={() => onClose?.()}
     >
       <div
         className="dashboard-popup register-user-popup master-project-popup"

@@ -482,6 +482,7 @@
 }
 
 .dashboard-content.users-page {
+  grid-template-columns: minmax(0, 1fr);
   flex: 1;
   min-height: 0;
 }
@@ -1179,38 +1180,77 @@
 }
 
 .users-table-filter__label {
-  color: var(--neutral-gray);
-  font-family: 'IBM Plex Mono', monospace;
-  font-size: 0.68rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  color: #344054;
+  font-size: 0.95rem;
+  font-weight: 600;
 }
 
 .users-table-filter__select {
-  width: 100%;
-  min-height: 42px;
-  padding: 0.66rem 2.2rem 0.66rem 0.85rem;
-  border: 1px solid rgba(26, 42, 87, 0.1);
-  border-radius: 12px;
-  background:
-    linear-gradient(45deg, transparent 50%, #6b7891 50%) calc(100% - 18px) 50% / 6px 6px no-repeat,
-    linear-gradient(135deg, #6b7891 50%, transparent 50%) calc(100% - 14px) 50% / 6px 6px no-repeat,
-    #fff;
-  color: #33415f;
-  font: inherit;
-  font-size: 0.9rem;
-  cursor: pointer;
-  appearance: none;
-  transition:
-    border-color 0.2s ease,
-    box-shadow 0.2s ease;
+  position: relative;
+  min-width: 0;
 }
 
-.users-table-filter__select:focus {
-  outline: none;
-  border-color: rgba(42, 157, 143, 0.46);
-  box-shadow: 0 0 0 4px rgba(42, 157, 143, 0.12);
+.users-table-filter__input {
+  width: 100%;
+  min-height: 46px;
+  padding: 0.6rem 2.6rem 0.6rem 0.85rem;
+  border: 1px solid #d0d5dd;
+  border-radius: 8px;
+  background: #fff;
+  color: #1d2939;
+  color-scheme: light;
+  font-size: 1rem;
+  text-overflow: ellipsis;
+}
+
+.users-table-filter__input:read-only {
+  cursor: pointer;
+}
+
+.users-table-filter__input::placeholder {
+  color: #667085;
+  opacity: 1;
+}
+
+.users-table-filter__input:focus {
+  outline: 2px solid var(--theme-blue-medium);
+  outline-offset: -1px;
+  border-color: transparent;
+}
+
+.users-table-filter__toggle {
+  position: absolute;
+  inset: 0 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #667085;
+  cursor: pointer;
+}
+
+.users-table-filter__menu {
+  right: auto;
+  z-index: 30;
+  width: max-content;
+  min-width: 100%;
+  max-width: 340px;
+  color: #1d2939;
+}
+
+.users-table-filter__field:nth-child(n + 5) .users-table-filter__menu {
+  right: 0;
+  left: auto;
+}
+
+@media (max-width: 1023px) {
+  .users-table-filter__menu {
+    width: 100%;
+    max-width: none;
+  }
 }
 
 .users-table-filter__clear {

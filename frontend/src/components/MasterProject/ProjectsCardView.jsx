@@ -140,7 +140,7 @@ function ProjectCreatePopup({ isOpen, isSubmitting, errorMessage, onClose, onSub
   }
 
   return (
-    <div className="dashboard-popup-overlay" role="presentation" onClick={handleClose}>
+    <div className="dashboard-popup-overlay" role="presentation">
       <div
         className="dashboard-popup register-user-popup"
         role="dialog"
